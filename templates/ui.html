@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>PPE Detection - YOLOv8</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-shield-alt"></i>
+                <span>PPE Detection</span>
+            </div>
+            <div class="nav-menu">
+                <a href="/home" class="nav-link">
+                    <i class="fas fa-home"></i>
+                    Trang chủ
+                </a>
+                <a href="/FrontPage" class="nav-link">
+                    <i class="fas fa-video"></i>
+                    Phát hiện Video
+                </a>
+                <a href="/webcam" class="nav-link active">
+                    <i class="fas fa-camera"></i>
+                    Webcam trực tiếp
+                </a>
+            </div>
+            <div class="nav-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1>Phát hiện Thiết bị Bảo hộ Lao động</h1>
+                <p>Sử dụng công nghệ YOLOv8 tiên tiến để phát hiện và theo dõi thiết bị bảo hộ lao động trong thời gian thực</p>
+                <div class="hero-buttons">
+                    <a href="/home" class="btn btn-home">
+                        <i class="fas fa-home"></i>
+                        Về trang chủ
+                    </a>
+                    <button class="btn btn-primary" onclick="scrollToSection('detection')">
+                        <i class="fas fa-play"></i>
+                        Bắt đầu phát hiện
+                    </button>
+                    <button class="btn btn-secondary" onclick="showInfo()">
+                        <i class="fas fa-info-circle"></i>
+                        Tìm hiểu thêm
+                    </button>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="detection-preview">
+                    <i class="fas fa-video"></i>
+                    <span>Video Detection</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Detection Section -->
+    <section class="detection-section" id="detection">
+        <div class="container">
+            <div class="section-header">
+                <h2>Kết quả phát hiện</h2>
+                <p>Video được xử lý với thuật toán YOLOv8 để phát hiện thiết bị bảo hộ</p>
+            </div>
+
+            <div class="detection-container">
+                <!-- Video Section -->
+                <div class="video-wrapper">
+                    <div class="video-frame">
+                        <img src="{{ url_for('webapp') }}" alt="PPE Detection Video" id="detection-video">
+                        <div class="video-overlay">
+                            <div class="loading-spinner" id="loading">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                <span>Đang xử lý...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="video-controls">
+                        <button class="control-btn" onclick="refreshVideo()">
+                            <i class="fas fa-refresh"></i>
+                            Làm mới
+                        </button>
+                        <button class="control-btn" onclick="toggleFullscreen()">
+                            <i class="fas fa-expand"></i>
+                            Toàn màn hình
+                        </button>
+                        <button class="control-btn" onclick="downloadResult()">
+                            <i class="fas fa-download"></i>
+                            Tải xuống
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Statistics Section -->
+                <div class="detection-stats-card">
+                    <h3><i class="fas fa-chart-line"></i> Thống kê phát hiện</h3>
+
+                    <!-- Main Stats -->
+                    <div class="compact-stats-grid">
+                        <div class="compact-stat-item">
+                            <span class="compact-stat-number" id="helmet-count">0</span>
+                            <span class="compact-stat-label">Mũ bảo hiểm</span>
+                        </div>
+                        <div class="compact-stat-item">
+                            <span class="compact-stat-number" id="vest-count">0</span>
+                            <span class="compact-stat-label">Áo phản quang</span>
+                        </div>
+                        <div class="compact-stat-item">
+                            <span class="compact-stat-number" id="person-count">0</span>
+                            <span class="compact-stat-label">Người</span>
+                        </div>
+                        <div class="compact-stat-item">
+                            <span class="compact-stat-number" id="mask-count">0</span>
+                            <span class="compact-stat-label">Khẩu trang</span>
+                        </div>
+                    </div>
+
+                    <!-- Warning Stats -->
+                    <h4 style="margin: 15px 0 10px 0; color: #e53e3e; font-size: 0.9rem;"><i class="fas fa-exclamation-triangle"></i> Thiếu bảo hộ</h4>
+                    <div class="warning-stats-grid">
+                        <div class="compact-stat-item" style="background: #fed7d7;">
+                            <span class="compact-stat-number" id="no-helmet-count" style="color: #e53e3e;">0</span>
+                            <span class="compact-stat-label">Không mũ</span>
+                        </div>
+                        <div class="compact-stat-item" style="background: #fed7d7;">
+                            <span class="compact-stat-number" id="no-vest-count" style="color: #e53e3e;">0</span>
+                            <span class="compact-stat-label">Không áo</span>
+                        </div>
+                        <div class="compact-stat-item" style="background: #fed7d7;">
+                            <span class="compact-stat-number" id="no-mask-count" style="color: #e53e3e;">0</span>
+                            <span class="compact-stat-label">Không khẩu trang</span>
+                        </div>
+                    </div>
+
+                    <!-- Total and Status -->
+                    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #e2e8f0; text-align: center;">
+                        <div class="compact-stat-item" style="background: #f7fafc; margin-bottom: 15px;">
+                            <span class="compact-stat-number" id="total-detections" style="color: #2d3748; font-size: 1.8rem;">0</span>
+                            <span class="compact-stat-label">Tổng phát hiện</span>
+                        </div>
+
+                        <div class="realtime-status">
+                            <div id="realtime-indicator" class="realtime-indicator">
+                                <i class="fas fa-circle"></i> Chờ kết nối...
+                            </div>
+                            <div id="connection-status" class="connection-status">
+                                <i class="fas fa-circle" style="color: #cbd5e0;"></i> Đang kết nối...
+                            </div>
+                        </div>
+                        <small id="last-updated" style="color: #718096; margin-top: 10px; display: block;">Chưa có dữ liệu</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div class="settings-section">
+                <div class="settings-container">
+                    <div class="settings-card">
+                        <h3><i class="fas fa-cogs"></i> Cài đặt phát hiện</h3>
+                        <div class="settings-group">
+                            <label class="setting-item">
+                                <span>Độ tin cậy</span>
+                                <input type="range" id="confidence-slider" min="0.1" max="1" step="0.1" value="0.5">
+                                <span id="confidence-value">0.5</span>
+                            </label>
+                            <label class="setting-item">
+                                <span>Hiển thị nhãn</span>
+                                <input type="checkbox" id="show-labels" checked>
+                            </label>
+                            <label class="setting-item">
+                                <span>Hiển thị độ tin cậy</span>
+                                <input type="checkbox" id="show-confidence" checked>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3><i class="fas fa-info-circle"></i> Thông tin hệ thống</h3>
+                        <div class="system-info">
+                            <div class="info-item">
+                                <span class="info-label">Model:</span>
+                                <span class="info-value">YOLOv8</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Độ phân giải:</span>
+                                <span class="info-value">640x640</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">FPS:</span>
+                                <span class="info-value" id="fps-counter">--</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Trạng thái:</span>
+                                <span class="info-value" id="system-status">Đang chạy</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3><i class="fas fa-palette"></i> Giao diện</h3>
+                        <div class="settings-group">
+                            <label class="setting-item">
+                                <span>Chế độ tối</span>
+                                <input type="checkbox" id="dark-mode">
+                            </label>
+                            <label class="setting-item">
+                                <span>Hiệu ứng</span>
+                                <input type="checkbox" id="animations" checked>
+                            </label>
+                            <label class="setting-item">
+                                <span>Âm thanh cảnh báo</span>
+                                <input type="checkbox" id="sound-alerts">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>PPE Detection System</h3>
+                    <p>Hệ thống phát hiện thiết bị bảo hộ lao động sử dụng AI</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Liên kết</h4>
+                    <ul>
+                        <li><a href="#home">Trang chủ</a></li>
+                        <li><a href="#detection">Phát hiện</a></li>
+                        <li><a href="#about">Giới thiệu</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Công nghệ</h4>
+                    <ul>
+                        <li>YOLOv8</li>
+                        <li>Python Flask</li>
+                        <li>OpenCV</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 PPE Detection System. Tất cả quyền được bảo lưu.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <div class="notification-content">
+            <i class="fas fa-check-circle"></i>
+            <span id="notification-text">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- Floating Home Button -->
+    <div class="floating-home-btn">
+        <a href="/home" title="Về trang chủ">
+            <i class="fas fa-home"></i>
+        </a>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
